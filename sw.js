@@ -1,4 +1,4 @@
-const CACHE_NAME = 'darkchat-v2';
+const CACHE_NAME = 'darkchat-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
