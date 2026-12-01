@@ -543,6 +543,12 @@
       from { transform: translateY(36px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
+    .sheet-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sheet-group.hidden { display: none; }
     .sheet-preview {
       padding: 8px 10px;
       margin-bottom: 4px;
@@ -554,6 +560,11 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .sheet-sub-title {
+      font-size: 13px;
+      color: var(--muted);
+      padding: 2px 4px 4px;
     }
     .sheet-btn {
       width: 100%;
@@ -572,8 +583,9 @@
     .sheet-btn:active { opacity: 0.78; }
     .sheet-btn.danger { color: #ff7b72; }
     .sheet-btn.danger-confirm {
-      background: var(--err);
-      color: #fff;
+      background: rgba(248, 81, 73, 0.18);
+      border: 1px solid rgba(248, 81, 73, 0.45);
+      color: #ff7b72;
       font-weight: 600;
     }
     .sheet-btn.cancel {
@@ -728,11 +740,21 @@
   <div id="actionSheet" class="sheet-backdrop">
     <div class="sheet">
       <div id="sheetPreview" class="sheet-preview"></div>
-      <button id="actReply" type="button" class="sheet-btn">↩ Ответить</button>
-      <button id="actCopy" type="button" class="sheet-btn">📋 Копировать</button>
-      <button id="actEdit" type="button" class="sheet-btn">✏️ Редактировать</button>
-      <button id="actDelete" type="button" class="sheet-btn danger">🗑️ Удалить</button>
-      <button id="actCancel" type="button" class="sheet-btn cancel">Отмена</button>
+
+      <div id="sheetMain" class="sheet-group">
+        <button id="actReply" type="button" class="sheet-btn">↩ Ответить</button>
+        <button id="actCopy" type="button" class="sheet-btn">📋 Копировать</button>
+        <button id="actEdit" type="button" class="sheet-btn">✏️ Редактировать</button>
+        <button id="actDelete" type="button" class="sheet-btn danger">🗑️ Удалить</button>
+        <button id="actCancel" type="button" class="sheet-btn cancel">Отмена</button>
+      </div>
+
+      <div id="sheetDeleteMenu" class="sheet-group hidden">
+        <div class="sheet-sub-title">Как удалить это сообщение?</div>
+        <button id="actDelMe" type="button" class="sheet-btn">🙈 Удалить только у меня</button>
+        <button id="actDelBoth" type="button" class="sheet-btn danger-confirm">🗑️ Удалить у обоих</button>
+        <button id="actDelBack" type="button" class="sheet-btn cancel">← Назад</button>
+      </div>
     </div>
   </div>
 
@@ -777,10 +799,14 @@
       const recTimerEl = $('recTimer');
       const actionSheet = $('actionSheet');
       const sheetPreview = $('sheetPreview');
+      const sheetMain = $('sheetMain');
+      const sheetDeleteMenu = $('sheetDeleteMenu');
       const actReply = $('actReply');
       const actCopy = $('actCopy');
       const actEdit = $('actEdit');
       const actDelete = $('actDelete');
+      const actDelMe = $('actDelMe');
+      const actDelBoth = $('actDelBoth');
       const lightbox = $('lightbox');
       const lightboxImg = $('lightboxImg');
 
@@ -797,16 +823,16 @@
       let lastSentReadUpTo = 0;
       let otherReadUpTo = 0;
 
-      // Очередь правок/удалений и журнал обработанных операций
+      // Очередь правок/удалений и списки скрытых сообщений
       let pendingOps = [];
       let appliedOps = new Set();
       let deletedIds = new Set();
+      let ignoredKeys = new Set();
 
       // Активные режимы (ответ, редактирование, меню сообщения)
-      let replyTarget = null;   // { id, sender, text, type }
-      let editTarget = null;    // { id, type, prevText }
+      let replyTarget = null;
+      let editTarget = null;
       let sheetMsg = null;
-      let deleteArmed = false;
 
       // Контроль прокрутки вниз
       let stickToBottom = true;
@@ -875,6 +901,7 @@
         try { pendingOps = JSON.parse(localStorage.getItem(roomKey('pops')) || '[]') || []; } catch { pendingOps = []; }
         try { appliedOps = new Set(JSON.parse(localStorage.getItem(roomKey('aops')) || '[]') || []); } catch { appliedOps = new Set(); }
         try { deletedIds = new Set(JSON.parse(localStorage.getItem(roomKey('dels')) || '[]') || []); } catch { deletedIds = new Set(); }
+        try { ignoredKeys = new Set(JSON.parse(localStorage.getItem(roomKey('ignkeys')) || '[]') || []); } catch { ignoredKeys = new Set(); }
       }
 
       function saveSentRead(ts) {
@@ -897,6 +924,10 @@
 
       function saveDeletedIds() {
         try { localStorage.setItem(roomKey('dels'), JSON.stringify(Array.from(deletedIds).slice(-600))); } catch {}
+      }
+
+      function saveIgnoredKeys() {
+        try { localStorage.setItem(roomKey('ignkeys'), JSON.stringify(Array.from(ignoredKeys).slice(-800))); } catch {}
       }
 
       function getMaxIncomingAt() {
@@ -1232,19 +1263,15 @@
       /* --- Шторка действий над сообщением --- */
       function closeActionSheet() {
         actionSheet.classList.remove('show');
+        sheetMain.classList.remove('hidden');
+        sheetDeleteMenu.classList.add('hidden');
         sheetMsg = null;
-        deleteArmed = false;
-        actDelete.textContent = '🗑️ Удалить';
-        actDelete.classList.remove('danger-confirm');
-        actDelete.classList.add('danger');
       }
 
       function openActionSheet(m) {
         sheetMsg = m;
-        deleteArmed = false;
-        actDelete.textContent = '🗑️ Удалить';
-        actDelete.classList.remove('danger-confirm');
-        actDelete.classList.add('danger');
+        sheetMain.classList.remove('hidden');
+        sheetDeleteMenu.classList.add('hidden');
 
         const snippet = messageSnippet(m);
         sheetPreview.textContent = `${m.sender}: ${snippet}`;
@@ -1278,18 +1305,37 @@
         startEdit(m);
       });
 
-      actDelete.addEventListener('click', async () => {
+      actDelete.addEventListener('click', () => {
         if (!sheetMsg) return;
-        if (!deleteArmed) {
-          deleteArmed = true;
-          actDelete.textContent = '⚠️ Точно удалить у обоих?';
-          actDelete.classList.remove('danger');
-          actDelete.classList.add('danger-confirm');
-          return;
+        sheetMain.classList.add('hidden');
+        sheetDeleteMenu.classList.remove('hidden');
+
+        if (sheetMsg.status === 'pending') {
+          actDelMe.textContent = '🗑️ Удалить (ещё не отправлено)';
+          actDelBoth.style.display = 'none';
+        } else {
+          actDelMe.textContent = '🙈 Удалить только у меня';
+          actDelBoth.style.display = 'flex';
         }
+      });
+
+      $('actDelBack').addEventListener('click', () => {
+        sheetDeleteMenu.classList.add('hidden');
+        sheetMain.classList.remove('hidden');
+      });
+
+      actDelMe.addEventListener('click', async () => {
+        if (!sheetMsg) return;
         const m = sheetMsg;
         closeActionSheet();
-        await deleteMessageLocalAndRemote(m);
+        await deleteMessage(m, false);
+      });
+
+      actDelBoth.addEventListener('click', async () => {
+        if (!sheetMsg) return;
+        const m = sheetMsg;
+        closeActionSheet();
+        await deleteMessage(m, true);
       });
 
       $('actCancel').addEventListener('click', closeActionSheet);
@@ -1349,7 +1395,7 @@
         }
       }
 
-      async function deleteMessageLocalAndRemote(m) {
+      async function deleteMessage(m, forBoth) {
         if (activeAudio && activeAudio.id === m.id) stopActiveAudio();
         if (replyTarget && replyTarget.id === m.id) clearContextMode();
         if (editTarget && editTarget.id === m.id) clearContextMode();
@@ -1357,12 +1403,17 @@
         messagesMap.delete(m.id);
         deletedIds.add(m.id);
         saveDeletedIds();
+
+        if (m.serverKey) {
+          ignoredKeys.add(m.serverKey);
+          saveIgnoredKeys();
+        }
+
         await idbDeleteMessage(cryptoState.roomId, m.id);
 
-        // Убираем неотправленные правки по этому сообщению
         pendingOps = pendingOps.filter((o) => o.targetId !== m.id);
 
-        if (m.status === 'sent' || m.serverKey) {
+        if (forBoth && (m.status === 'sent' || m.serverKey)) {
           pendingOps.push({
             op: 'delete',
             opKey: String(Date.now()).padStart(15, '0') + '_' + Math.random().toString(36).slice(2, 7),
@@ -1374,12 +1425,13 @@
         savePendingOps();
 
         renderMessages(false);
-        showToast('Сообщение удалено');
+        showToast(forBoth ? 'Удалено у обоих' : 'Удалено у тебя');
 
-        if (!navigator.onLine) {
+        if (forBoth) {
+          if (!navigator.onLine) setStatus('err', 'Офлайн');
+          else syncNow();
+        } else if (!navigator.onLine) {
           setStatus('err', 'Офлайн');
-        } else {
-          syncNow();
         }
       }
 
@@ -1752,7 +1804,7 @@
             }
           }
 
-          // 2. Отправляем очередь редактирований и удалений
+          // 2. Отправляем очередь редактирований и удалений (у обоих)
           while (pendingOps.length > 0) {
             const op = pendingOps[0];
             const opFullKey = '_op_' + op.opKey;
@@ -1828,11 +1880,11 @@
             messagesMap.forEach((m) => { if (m.serverKey) knownKeys.add(m.serverKey); });
 
             const missingKeys = allKeys
-              .filter((k) => !k.startsWith('_read_') && !k.startsWith('_op_') && !knownKeys.has(k))
+              .filter((k) => !k.startsWith('_read_') && !k.startsWith('_op_') && !knownKeys.has(k) && !ignoredKeys.has(k))
               .sort()
               .slice(-50);
 
-            // 3а. Скачиваем новые сообщения
+            // 3а. Скачиваем только новые сообщения (игнорируя скрытые у себя)
             for (const key of missingKeys) {
               const itemUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(key)}.json`;
               const itemRes = await fetchWithTimeout(itemUrl, {}, 20000);
@@ -1841,7 +1893,12 @@
               if (!payload || !payload.iv || !payload.ct) continue;
               try {
                 const decoded = await decryptObj(cryptoState.aesKey, payload);
-                if (!decoded || !decoded.id || deletedIds.has(decoded.id)) continue;
+                if (!decoded || !decoded.id) continue;
+                if (deletedIds.has(decoded.id)) {
+                  ignoredKeys.add(key);
+                  saveIgnoredKeys();
+                  continue;
+                }
                 const existing = messagesMap.get(decoded.id);
                 if (!existing || existing.status !== 'sent') {
                   const item = {
@@ -1864,7 +1921,7 @@
               } catch {}
             }
 
-            // 3б. Применяем новые операции (редактирование и удаление от собеседника)
+            // 3б. Применяем новые операции (редактирование и удаление у обоих от собеседника)
             for (const opKey of newOpKeys) {
               const opUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(opKey)}.json`;
               const opRes = await fetchWithTimeout(opUrl, {}, 9000);
@@ -1889,7 +1946,12 @@
                   } else if (decoded.op === 'delete') {
                     deletedIds.add(decoded.targetId);
                     saveDeletedIds();
-                    if (messagesMap.has(decoded.targetId)) {
+                    const target = messagesMap.get(decoded.targetId);
+                    if (target) {
+                      if (target.serverKey) {
+                        ignoredKeys.add(target.serverKey);
+                        saveIgnoredKeys();
+                      }
                       if (activeAudio && activeAudio.id === decoded.targetId) stopActiveAudio();
                       if (replyTarget && replyTarget.id === decoded.targetId) clearContextMode();
                       if (editTarget && editTarget.id === decoded.targetId) clearContextMode();
