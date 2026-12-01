@@ -177,8 +177,68 @@
       font-size: 11px;
       font-weight: 600;
       color: #79c0ff;
-      margin-bottom: 2px;
+      margin-bottom: 4px;
     }
+    .msg-img {
+      display: block;
+      max-width: 100%;
+      max-height: 280px;
+      border-radius: 10px;
+      cursor: pointer;
+      object-fit: cover;
+      margin-bottom: 4px;
+      background: rgba(0,0,0,0.2);
+    }
+    .msg-caption { margin-top: 4px; }
+
+    /* Плеер голосовых */
+    .voice-player {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 205px;
+      padding: 2px 0;
+      white-space: normal;
+    }
+    .voice-play {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .msg.in .voice-play { background: var(--accent); }
+    .voice-track {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .voice-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .voice-fill {
+      height: 100%;
+      width: 0%;
+      background: #fff;
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+    .msg.in .voice-fill { background: #79c0ff; }
+    .voice-time { font-size: 11px; opacity: 0.82; }
+
     .msg-meta {
       display: flex;
       justify-content: flex-end;
@@ -196,17 +256,65 @@
       padding: 20px;
     }
 
-    /* Поле ввода */
-    .composer {
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
-      padding: 10px 12px;
-      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    /* Превью фото перед отправкой */
+    .preview-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
       background: var(--surface);
       border-top: 1px solid var(--border);
       flex-shrink: 0;
     }
+    .preview-bar.show { display: flex; }
+    .preview-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    .preview-info { flex: 1; font-size: 13px; color: var(--muted); }
+    .preview-cancel {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* Панель ввода */
+    .composer-wrap {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      flex-shrink: 0;
+    }
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .composer.hidden { display: none; }
+    .attach-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .attach-btn:active { opacity: 0.75; }
     .composer textarea {
       flex: 1;
       resize: none;
@@ -223,7 +331,7 @@
       outline: none;
     }
     .composer textarea:focus { border-color: var(--accent); }
-    .send-btn {
+    .action-btn {
       width: 42px;
       height: 42px;
       border-radius: 50%;
@@ -237,7 +345,81 @@
       align-items: center;
       justify-content: center;
     }
-    .send-btn:active { background: var(--accent-hover); }
+    .action-btn:active { background: var(--accent-hover); }
+    .action-btn.mic {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Панель записи голосового */
+    .record-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 42px;
+    }
+    .record-bar.show { display: flex; }
+    .rec-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--err);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .rec-cancel {
+      padding: 8px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Просмотр фото на весь экран */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lightbox.show { display: flex; }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+    .lightbox-close {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(22, 27, 34, 0.85);
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
 
     /* Всплывашка-уведомление */
     .toast {
@@ -254,7 +436,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
-      z-index: 50;
+      z-index: 60;
       white-space: nowrap;
     }
     .toast.show { opacity: 1; }
@@ -262,10 +444,10 @@
 </head>
 <body>
   <div class="app">
-    <!-- Экран первоначальной настройки -->
+    <!-- Экран входа -->
     <div id="setupView" class="setup">
       <h1>DarkChat</h1>
-      <p>Личный зашифрованный чат для двоих. Работает при слабом интернете и копит сообщения в офлайне.</p>
+      <p>Личный зашифрованный чат для двоих. Текст, сжатые фото и голосовые — работает на слабом интернете и в офлайне.</p>
 
       <div id="setupError" class="error-box"></div>
 
@@ -306,11 +488,38 @@
 
       <main id="messages" class="messages"></main>
 
-      <form id="composerForm" class="composer">
-        <textarea id="msgInput" rows="1" placeholder="Сообщение..."></textarea>
-        <button type="submit" class="send-btn" aria-label="Отправить">➤</button>
-      </form>
+      <!-- Превью выбранного фото -->
+      <div id="previewBar" class="preview-bar">
+        <img id="previewThumb" class="preview-thumb" alt="" />
+        <div id="previewInfo" class="preview-info">Фото готово к отправке</div>
+        <button id="btnCancelPhoto" type="button" class="preview-cancel" title="Убрать фото">✕</button>
+      </div>
+
+      <!-- Поле ввода / Запись голоса -->
+      <div class="composer-wrap">
+        <form id="composerForm" class="composer">
+          <input id="photoInput" type="file" accept="image/*" hidden />
+          <button id="btnPhoto" type="button" class="attach-btn" title="Прикрепить фото">📷</button>
+          <textarea id="msgInput" rows="1" placeholder="Сообщение..."></textarea>
+          <button id="btnAction" type="button" class="action-btn mic" aria-label="Голосовое">🎤</button>
+        </form>
+
+        <div id="recordBar" class="record-bar">
+          <button id="btnRecCancel" type="button" class="rec-cancel">✕ Отмена</button>
+          <div class="rec-indicator">
+            <span class="rec-dot"></span>
+            <span id="recTimer">0:00 / 1:00</span>
+          </div>
+          <button id="btnRecSend" type="button" class="action-btn" aria-label="Отправить голосовое">➤</button>
+        </div>
+      </div>
     </div>
+  </div>
+
+  <!-- Полноэкранный просмотр фото -->
+  <div id="lightbox" class="lightbox">
+    <button id="lightboxClose" class="lightbox-close" aria-label="Закрыть">✕</button>
+    <img id="lightboxImg" alt="Фото" />
   </div>
 
   <div id="toast" class="toast"></div>
@@ -318,7 +527,8 @@
   <script>
     (() => {
       const STORAGE_CFG = 'darkchat_cfg_v1';
-      const STORAGE_MSGS = 'darkchat_msgs_v1_';
+      const LEGACY_MSGS = 'darkchat_msgs_v1_';
+      const MAX_VOICE_SEC = 60;
 
       const $ = (id) => document.getElementById(id);
       const setupView = $('setupView');
@@ -332,15 +542,39 @@
       const statusDot = $('statusDot');
       const statusText = $('statusText');
       const toastEl = $('toast');
+      const photoInput = $('photoInput');
+      const previewBar = $('previewBar');
+      const previewThumb = $('previewThumb');
+      const previewInfo = $('previewInfo');
+      const composerForm = $('composerForm');
+      const btnAction = $('btnAction');
+      const recordBar = $('recordBar');
+      const recTimerEl = $('recTimer');
+      const lightbox = $('lightbox');
+      const lightboxImg = $('lightboxImg');
 
       let cfg = null;
       let cryptoState = null;
+      let db = null;
       let messagesMap = new Map();
       let syncTimer = null;
       let syncing = false;
       let failCount = 0;
 
-      // Регистрация Service Worker для мгновенного офлайн-запуска
+      // Состояние выбранного фото
+      let stagedPhoto = null; // { dataUrl, sizeKb }
+
+      // Состояние записи голосового
+      let mediaRecorder = null;
+      let mediaStream = null;
+      let audioChunks = [];
+      let recStartTime = 0;
+      let recInterval = null;
+      let recShouldSend = false;
+
+      // Состояние воспроизведения голосового
+      let activeAudio = null; // { id, audio, btn, fill, timeEl, duration }
+
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
@@ -349,7 +583,7 @@
         toastEl.textContent = text;
         toastEl.classList.add('show');
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2400);
       }
 
       function showSetupError(text) {
@@ -363,9 +597,76 @@
         return u;
       }
 
+      /* --- IndexedDB (хранение текстов, фото и голосовых в офлайне) --- */
+      function openLocalDB() {
+        return new Promise((resolve) => {
+          if (!window.indexedDB) return resolve(null);
+          const req = indexedDB.open('darkchat_idb_v2', 1);
+          req.onupgradeneeded = () => {
+            const database = req.result;
+            if (!database.objectStoreNames.contains('messages')) {
+              const store = database.createObjectStore('messages', { keyPath: 'uid' });
+              store.createIndex('roomId', 'roomId', { unique: false });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        });
+      }
+
+      function idbPutMessage(roomId, msg) {
+        if (!db) return Promise.resolve();
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('messages', 'readwrite');
+            tx.objectStore('messages').put({ ...msg, roomId, uid: roomId + '_' + msg.id });
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch { resolve(); }
+        });
+      }
+
+      function idbLoadRoom(roomId) {
+        if (!db) return Promise.resolve([]);
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('messages', 'readonly');
+            const idx = tx.objectStore('messages').index('roomId');
+            const req = idx.getAll(roomId);
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+          } catch { resolve([]); }
+        });
+      }
+
+      async function loadLocalMessages() {
+        messagesMap.clear();
+        const saved = await idbLoadRoom(cryptoState.roomId);
+        saved.forEach((m) => messagesMap.set(m.id, m));
+
+        // Переносим старые текстовые сообщения из v1 (localStorage), если они были
+        try {
+          const legacyRaw = localStorage.getItem(LEGACY_MSGS + cryptoState.roomId);
+          if (legacyRaw) {
+            const arr = JSON.parse(legacyRaw);
+            for (const m of arr) {
+              if (!messagesMap.has(m.id)) {
+                messagesMap.set(m.id, m);
+                await idbPutMessage(cryptoState.roomId, m);
+              }
+            }
+            localStorage.removeItem(LEGACY_MSGS + cryptoState.roomId);
+          }
+        } catch {}
+      }
+
+      /* --- Шифрование AES-GCM --- */
       function toBase64(bytes) {
         let bin = '';
-        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
         return btoa(bin);
       }
 
@@ -413,26 +714,55 @@
         return JSON.parse(new TextDecoder().decode(plain));
       }
 
-      function loadLocalMessages() {
-        messagesMap.clear();
-        try {
-          const raw = localStorage.getItem(STORAGE_MSGS + cryptoState.roomId);
-          if (raw) {
-            const arr = JSON.parse(raw);
-            arr.forEach((m) => messagesMap.set(m.id, m));
-          }
-        } catch {}
+      /* --- Сжатие фото перед отправкой --- */
+      function compressImage(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const maxSide = 960;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+              else { w = Math.round(w * maxSide / h); h = maxSide; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            let dataUrl = canvas.toDataURL('image/webp', 0.68);
+            if (!dataUrl.startsWith('data:image/webp')) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            }
+            // Если всё ещё больше ~160 КБ, ужимаем сильнее
+            if (dataUrl.length > 220000) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.55);
+            }
+            const sizeKb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+            resolve({ dataUrl, sizeKb });
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('Не удалось прочитать изображение'));
+          };
+          img.src = url;
+        });
       }
 
-      function saveLocalMessages() {
-        try {
-          const arr = Array.from(messagesMap.values())
-            .sort((a, b) => a.createdAt - b.createdAt)
-            .slice(-300);
-          localStorage.setItem(STORAGE_MSGS + cryptoState.roomId, JSON.stringify(arr));
-        } catch {}
+      function blobToDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Ошибка чтения аудио'));
+          reader.readAsDataURL(blob);
+        });
       }
 
+      /* --- Интерфейс и рендер --- */
       function pendingCount() {
         let n = 0;
         messagesMap.forEach((m) => { if (m.status === 'pending') n++; });
@@ -445,20 +775,87 @@
         statusText.textContent = p > 0 ? `${text} · в очереди: ${p}` : text;
       }
 
+      function updateActionButton() {
+        const hasContent = msgInput.value.trim().length > 0 || !!stagedPhoto;
+        if (hasContent) {
+          btnAction.textContent = '➤';
+          btnAction.className = 'action-btn';
+          btnAction.setAttribute('aria-label', 'Отправить');
+        } else {
+          btnAction.textContent = '🎤';
+          btnAction.className = 'action-btn mic';
+          btnAction.setAttribute('aria-label', 'Голосовое');
+        }
+      }
+
       function formatTime(ts) {
-        const d = new Date(ts);
-        return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function formatDur(sec) {
+        const s = Math.max(0, Math.round(sec || 0));
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
       }
 
       function formatDay(ts) {
         const d = new Date(ts);
         const today = new Date();
-        const isSame = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-        if (isSame(d, today)) return 'Сегодня';
+        const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+        if (same(d, today)) return 'Сегодня';
         const yesterday = new Date(today);
         yesterday.setDate(today.getDate() - 1);
-        if (isSame(d, yesterday)) return 'Вчера';
+        if (same(d, yesterday)) return 'Вчера';
         return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+      }
+
+      function stopActiveAudio() {
+        if (!activeAudio) return;
+        activeAudio.audio.pause();
+        activeAudio.audio.currentTime = 0;
+        if (activeAudio.btn) activeAudio.btn.textContent = '▶';
+        if (activeAudio.fill) activeAudio.fill.style.width = '0%';
+        if (activeAudio.timeEl) activeAudio.timeEl.textContent = formatDur(activeAudio.duration);
+        activeAudio = null;
+      }
+
+      function toggleVoice(m, btn, fill, timeEl) {
+        if (activeAudio && activeAudio.id === m.id) {
+          if (activeAudio.audio.paused) {
+            activeAudio.audio.play().catch(() => showToast('Не удалось воспроизвести'));
+            btn.textContent = '❚❚';
+          } else {
+            activeAudio.audio.pause();
+            btn.textContent = '▶';
+          }
+          return;
+        }
+
+        stopActiveAudio();
+        const audio = new Audio(m.media);
+        activeAudio = { id: m.id, audio, btn, fill, timeEl, duration: m.duration || 0 };
+        btn.textContent = '❚❚';
+
+        audio.addEventListener('timeupdate', () => {
+          if (!activeAudio || activeAudio.id !== m.id) return;
+          const dur = (audio.duration && isFinite(audio.duration)) ? audio.duration : (m.duration || 1);
+          const pct = Math.min(100, (audio.currentTime / dur) * 100);
+          if (activeAudio.fill) activeAudio.fill.style.width = pct + '%';
+          if (activeAudio.timeEl) activeAudio.timeEl.textContent = `${formatDur(audio.currentTime)} / ${formatDur(dur)}`;
+        });
+
+        audio.addEventListener('ended', () => {
+          if (activeAudio && activeAudio.id === m.id) stopActiveAudio();
+        });
+
+        audio.addEventListener('error', () => {
+          showToast('Формат аудио не поддерживается этим браузером');
+          if (activeAudio && activeAudio.id === m.id) stopActiveAudio();
+        });
+
+        audio.play().catch(() => {
+          showToast('Нажми ещё раз для воспроизведения');
+          stopActiveAudio();
+        });
       }
 
       function renderMessages(forceScroll = false) {
@@ -469,7 +866,7 @@
         if (list.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'empty-state';
-          empty.textContent = 'Сообщений пока нет. Напиши что-нибудь — даже без интернета оно сохранится и улетит при первом сигнале.';
+          empty.textContent = 'Сообщений пока нет. Пиши текст, отправляй фото или голосовые — даже без интернета всё сохранится и улетит при первом сигнале.';
           messagesEl.appendChild(empty);
           return;
         }
@@ -498,9 +895,76 @@
             bubble.appendChild(senderEl);
           }
 
-          const textEl = document.createElement('div');
-          textEl.textContent = m.text;
-          bubble.appendChild(textEl);
+          if (m.type === 'image' && m.media) {
+            const img = document.createElement('img');
+            img.className = 'msg-img';
+            img.src = m.media;
+            img.alt = 'Фото';
+            img.loading = 'lazy';
+            img.addEventListener('click', () => {
+              lightboxImg.src = m.media;
+              lightbox.classList.add('show');
+            });
+            bubble.appendChild(img);
+            if (m.text) {
+              const cap = document.createElement('div');
+              cap.className = 'msg-caption';
+              cap.textContent = m.text;
+              bubble.appendChild(cap);
+            }
+          } else if (m.type === 'audio' && m.media) {
+            const wrap = document.createElement('div');
+            wrap.className = 'voice-player';
+
+            const playBtn = document.createElement('button');
+            playBtn.type = 'button';
+            playBtn.className = 'voice-play';
+            playBtn.textContent = (activeAudio && activeAudio.id === m.id && !activeAudio.audio.paused) ? '❚❚' : '▶';
+
+            const track = document.createElement('div');
+            track.className = 'voice-track';
+
+            const bar = document.createElement('div');
+            bar.className = 'voice-bar';
+            const fill = document.createElement('div');
+            fill.className = 'voice-fill';
+            bar.appendChild(fill);
+
+            const timeEl = document.createElement('div');
+            timeEl.className = 'voice-time';
+            timeEl.textContent = formatDur(m.duration || 0);
+
+            if (activeAudio && activeAudio.id === m.id) {
+              activeAudio.btn = playBtn;
+              activeAudio.fill = fill;
+              activeAudio.timeEl = timeEl;
+              const dur = (activeAudio.audio.duration && isFinite(activeAudio.audio.duration))
+                ? activeAudio.audio.duration
+                : (m.duration || 1);
+              fill.style.width = Math.min(100, (activeAudio.audio.currentTime / dur) * 100) + '%';
+            }
+
+            playBtn.addEventListener('click', () => toggleVoice(m, playBtn, fill, timeEl));
+            bar.addEventListener('click', (e) => {
+              if (activeAudio && activeAudio.id === m.id && activeAudio.audio.duration && isFinite(activeAudio.audio.duration)) {
+                const rect = bar.getBoundingClientRect();
+                const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                activeAudio.audio.currentTime = ratio * activeAudio.audio.duration;
+              } else {
+                toggleVoice(m, playBtn, fill, timeEl);
+              }
+            });
+
+            track.appendChild(bar);
+            track.appendChild(timeEl);
+            wrap.appendChild(playBtn);
+            wrap.appendChild(track);
+            bubble.appendChild(wrap);
+          } else {
+            const textEl = document.createElement('div');
+            textEl.textContent = m.text || '';
+            bubble.appendChild(textEl);
+          }
 
           const metaEl = document.createElement('div');
           metaEl.className = 'msg-meta';
@@ -517,7 +981,8 @@
         }
       }
 
-      async function fetchWithTimeout(url, options = {}, timeoutMs = 7000) {
+      /* --- Умная синхронизация (скачиваем только новые ключи) --- */
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
@@ -547,49 +1012,75 @@
           for (const m of pending) {
             if (!m.serverKey) {
               m.serverKey = String(Date.now()).padStart(15, '0') + '_' + m.id;
-              saveLocalMessages();
+              await idbPutMessage(cryptoState.roomId, m);
             }
+
+            if (m.type === 'image') setStatus('warn', 'Отправка фото...');
+            else if (m.type === 'audio') setStatus('warn', 'Отправка голосового...');
+
             const payload = await encryptObj(cryptoState.aesKey, {
               id: m.id,
               sender: m.sender,
-              text: m.text,
+              type: m.type || 'text',
+              text: m.text || '',
+              media: m.media || '',
+              duration: m.duration || 0,
               createdAt: m.createdAt
             });
 
-            const putUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${m.serverKey}.json`;
+            const putUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(m.serverKey)}.json`;
+            const timeout = m.media ? 25000 : 9000;
             const res = await fetchWithTimeout(putUrl, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)
-            }, 8000);
+            }, timeout);
 
             if (!res.ok) throw new Error('HTTP ' + res.status);
             m.status = 'sent';
+            await idbPutMessage(cryptoState.roomId, m);
             changed = true;
           }
 
-          // 2. Забираем последние 60 сообщений из комнаты (очень лёгкий пакет)
-          const getUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages.json?orderBy=%22$key%22&limitToLast=60`;
-          const res = await fetchWithTimeout(getUrl, {}, 8000);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const data = await res.json();
+          // 2. Запрашиваем ТОЛЬКО список ключей (микро-пакет, без скачивания старых фото/аудио)
+          const keysUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages.json?shallow=true`;
+          const keysRes = await fetchWithTimeout(keysUrl, {}, 9000);
+          if (!keysRes.ok) throw new Error('HTTP ' + keysRes.status);
+          const keysObj = await keysRes.json();
 
-          if (data && typeof data === 'object') {
-            for (const [serverKey, payload] of Object.entries(data)) {
+          if (keysObj && typeof keysObj === 'object') {
+            const knownKeys = new Set();
+            messagesMap.forEach((m) => { if (m.serverKey) knownKeys.add(m.serverKey); });
+
+            const missingKeys = Object.keys(keysObj)
+              .filter((k) => !knownKeys.has(k))
+              .sort()
+              .slice(-50);
+
+            for (const key of missingKeys) {
+              const itemUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(key)}.json`;
+              const itemRes = await fetchWithTimeout(itemUrl, {}, 20000);
+              if (!itemRes.ok) continue;
+              const payload = await itemRes.json();
               if (!payload || !payload.iv || !payload.ct) continue;
               try {
                 const decoded = await decryptObj(cryptoState.aesKey, payload);
                 if (!decoded || !decoded.id) continue;
                 const existing = messagesMap.get(decoded.id);
                 if (!existing || existing.status !== 'sent') {
-                  messagesMap.set(decoded.id, {
+                  const item = {
                     id: decoded.id,
                     sender: decoded.sender,
-                    text: decoded.text,
+                    type: decoded.type || 'text',
+                    text: decoded.text || '',
+                    media: decoded.media || '',
+                    duration: decoded.duration || 0,
                     createdAt: decoded.createdAt,
-                    serverKey,
+                    serverKey: key,
                     status: 'sent'
-                  });
+                  };
+                  messagesMap.set(item.id, item);
+                  await idbPutMessage(cryptoState.roomId, item);
                   changed = true;
                 }
               } catch {}
@@ -597,20 +1088,13 @@
           }
 
           failCount = 0;
-          if (changed) {
-            saveLocalMessages();
-            renderMessages(false);
-          }
+          if (changed) renderMessages(false);
           setStatus('ok', 'На связи');
           scheduleNext(document.hidden ? 15000 : 3500);
-        } catch (err) {
+        } catch {
           failCount++;
-          if (!navigator.onLine) {
-            setStatus('err', 'Офлайн');
-          } else {
-            setStatus('warn', 'Слабая связь, повтор...');
-          }
-          // Адаптивная пауза, чтобы не забивать слабый канал
+          if (!navigator.onLine) setStatus('err', 'Офлайн');
+          else setStatus('warn', 'Слабая связь, повтор...');
           const delay = Math.min(20000, 4000 + failCount * 3000);
           scheduleNext(delay);
         } finally {
@@ -623,17 +1107,209 @@
         syncTimer = setTimeout(syncNow, ms);
       }
 
+      async function queueMessage(partial) {
+        const id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        const msg = {
+          id,
+          sender: cfg.name,
+          type: partial.type || 'text',
+          text: partial.text || '',
+          media: partial.media || '',
+          duration: partial.duration || 0,
+          createdAt: Date.now(),
+          status: 'pending'
+        };
+        messagesMap.set(id, msg);
+        await idbPutMessage(cryptoState.roomId, msg);
+        renderMessages(true);
+
+        if (!navigator.onLine) {
+          setStatus('err', 'Офлайн');
+        } else {
+          setStatus('warn', 'Отправка...');
+          syncNow();
+        }
+      }
+
       async function openChat(config) {
         cfg = config;
         cryptoState = await deriveCrypto(cfg.secret);
         localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
-        loadLocalMessages();
+        if (!db) db = await openLocalDB();
+        await loadLocalMessages();
         setupView.style.display = 'none';
         chatView.style.display = 'flex';
+        updateActionButton();
         renderMessages(true);
         syncNow();
       }
 
+      /* --- Выбор фото --- */
+      function clearStagedPhoto() {
+        stagedPhoto = null;
+        photoInput.value = '';
+        previewBar.classList.remove('show');
+        updateActionButton();
+      }
+
+      $('btnPhoto').addEventListener('click', () => photoInput.click());
+      $('btnCancelPhoto').addEventListener('click', clearStagedPhoto);
+
+      photoInput.addEventListener('change', async () => {
+        const file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        showToast('Сжимаю фото...');
+        try {
+          stagedPhoto = await compressImage(file);
+          previewThumb.src = stagedPhoto.dataUrl;
+          previewInfo.textContent = `Сжато до ${stagedPhoto.sizeKb} КБ · можно добавить подпись`;
+          previewBar.classList.add('show');
+          updateActionButton();
+          msgInput.focus();
+        } catch (e) {
+          showToast(e.message || 'Не удалось обработать фото');
+          clearStagedPhoto();
+        }
+      });
+
+      /* --- Запись голосового --- */
+      function pickAudioMime() {
+        if (!window.MediaRecorder) return '';
+        const list = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+        for (const t of list) {
+          if (MediaRecorder.isTypeSupported(t)) return t;
+        }
+        return '';
+      }
+
+      function finishRecordingUI() {
+        clearInterval(recInterval);
+        recordBar.classList.remove('show');
+        composerForm.classList.remove('hidden');
+        if (mediaStream) {
+          mediaStream.getTracks().forEach((t) => t.stop());
+          mediaStream = null;
+        }
+      }
+
+      async function startVoiceRecord() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+          return showToast('Запись голосовых не поддерживается в этом браузере');
+        }
+        stopActiveAudio();
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch {
+          return showToast('Разреши доступ к микрофону в браузере');
+        }
+
+        audioChunks = [];
+        recShouldSend = false;
+        const mimeType = pickAudioMime();
+        const opts = { audioBitsPerSecond: 24000 };
+        if (mimeType) opts.mimeType = mimeType;
+
+        try {
+          mediaRecorder = new MediaRecorder(mediaStream, opts);
+        } catch {
+          mediaRecorder = new MediaRecorder(mediaStream);
+        }
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          const duration = Math.max(1, Math.round((Date.now() - recStartTime) / 1000));
+          const shouldSend = recShouldSend;
+          const finalMime = mediaRecorder.mimeType || mimeType || 'audio/webm';
+          finishRecordingUI();
+          mediaRecorder = null;
+
+          if (!shouldSend || audioChunks.length === 0) return;
+          try {
+            const blob = new Blob(audioChunks, { type: finalMime });
+            const dataUrl = await blobToDataUrl(blob);
+            await queueMessage({ type: 'audio', media: dataUrl, duration });
+          } catch {
+            showToast('Не удалось сохранить голосовое');
+          }
+        };
+
+        recStartTime = Date.now();
+        recTimerEl.textContent = `0:00 / ${formatDur(MAX_VOICE_SEC)}`;
+        composerForm.classList.add('hidden');
+        recordBar.classList.add('show');
+        mediaRecorder.start(250);
+
+        recInterval = setInterval(() => {
+          const sec = Math.floor((Date.now() - recStartTime) / 1000);
+          recTimerEl.textContent = `${formatDur(sec)} / ${formatDur(MAX_VOICE_SEC)}`;
+          if (sec >= MAX_VOICE_SEC && mediaRecorder && mediaRecorder.state === 'recording') {
+            recShouldSend = true;
+            mediaRecorder.stop();
+          }
+        }, 250);
+      }
+
+      $('btnRecCancel').addEventListener('click', () => {
+        recShouldSend = false;
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        else finishRecordingUI();
+      });
+
+      $('btnRecSend').addEventListener('click', () => {
+        recShouldSend = true;
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      });
+
+      /* --- Отправка текста / фото или старт записи --- */
+      async function sendCurrent() {
+        if (!cfg) return;
+        const text = msgInput.value.trim();
+
+        if (stagedPhoto) {
+          const photo = stagedPhoto;
+          clearStagedPhoto();
+          msgInput.value = '';
+          msgInput.style.height = 'auto';
+          updateActionButton();
+          await queueMessage({ type: 'image', media: photo.dataUrl, text });
+          return;
+        }
+
+        if (!text) return;
+        msgInput.value = '';
+        msgInput.style.height = 'auto';
+        updateActionButton();
+        await queueMessage({ type: 'text', text });
+      }
+
+      btnAction.addEventListener('click', () => {
+        const hasContent = msgInput.value.trim().length > 0 || !!stagedPhoto;
+        if (hasContent) sendCurrent();
+        else startVoiceRecord();
+      });
+
+      composerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendCurrent();
+      });
+
+      msgInput.addEventListener('input', () => {
+        msgInput.style.height = 'auto';
+        msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
+        updateActionButton();
+      });
+
+      msgInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 768) {
+          e.preventDefault();
+          sendCurrent();
+        }
+      });
+
+      /* --- Кнопки шапки, входа и лайтбокса --- */
       $('btnEnter').addEventListener('click', async () => {
         showSetupError('');
         const name = inputName.value.trim();
@@ -648,46 +1324,6 @@
           await openChat({ name, dbUrl, secret });
         } catch (e) {
           showSetupError(e.message || 'Не удалось инициализировать шифрование.');
-        }
-      });
-
-      $('composerForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const text = msgInput.value.trim();
-        if (!text || !cfg) return;
-
-        const id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-        const msg = {
-          id,
-          sender: cfg.name,
-          text,
-          createdAt: Date.now(),
-          status: 'pending'
-        };
-
-        messagesMap.set(id, msg);
-        saveLocalMessages();
-        msgInput.value = '';
-        msgInput.style.height = 'auto';
-        renderMessages(true);
-
-        if (!navigator.onLine) {
-          setStatus('err', 'Офлайн');
-        } else {
-          setStatus('warn', 'Отправка...');
-          syncNow();
-        }
-      });
-
-      // Автовысота поля ввода и отправка по Enter на ПК
-      msgInput.addEventListener('input', () => {
-        msgInput.style.height = 'auto';
-        msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
-      });
-      msgInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 768) {
-          e.preventDefault();
-          $('composerForm').requestSubmit();
         }
       });
 
@@ -709,6 +1345,7 @@
 
       $('btnSettings').addEventListener('click', () => {
         clearTimeout(syncTimer);
+        stopActiveAudio();
         if (cfg) {
           inputName.value = cfg.name;
           inputDb.value = cfg.dbUrl;
@@ -716,6 +1353,11 @@
         }
         chatView.style.display = 'none';
         setupView.style.display = 'flex';
+      });
+
+      $('lightboxClose').addEventListener('click', () => lightbox.classList.remove('show'));
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) lightbox.classList.remove('show');
       });
 
       window.addEventListener('online', () => {
@@ -727,15 +1369,14 @@
         if (!document.hidden && cfg) syncNow();
       });
 
-      // Инициализация: проверяем ссылку-приглашение (#db=...&key=...) или сохранённый вход
       (async function init() {
         const hash = location.hash.slice(1);
         if (hash.includes('db=') && hash.includes('key=')) {
           const params = new URLSearchParams(hash);
-          const db = params.get('db');
-          const key = params.get('key');
-          if (db) inputDb.value = db;
-          if (key) inputSecret.value = key;
+          const dbParam = params.get('db');
+          const keyParam = params.get('key');
+          if (dbParam) inputDb.value = dbParam;
+          if (keyParam) inputSecret.value = keyParam;
           history.replaceState(null, '', location.pathname);
           showToast('Настройки комнаты подставлены — введи имя');
           return;
