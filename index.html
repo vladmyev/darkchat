@@ -24,6 +24,7 @@
       --ok: #3fb950;
       --warn: #d29922;
       --err: #f85149;
+      --read: #67e8f9;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -134,15 +135,44 @@
     .icon-btn:active { opacity: 0.75; }
 
     /* Лента сообщений */
+    .messages-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
     .messages {
       flex: 1;
       overflow-y: auto;
+      overflow-anchor: none;
       padding: 14px 12px;
       display: flex;
       flex-direction: column;
       gap: 8px;
       overscroll-behavior: contain;
     }
+    .scroll-down-btn {
+      display: none;
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(33, 38, 45, 0.92);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      z-index: 20;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .scroll-down-btn.show { display: flex; }
+    .scroll-down-btn:active { opacity: 0.75; }
+
     .day-sep {
       align-self: center;
       margin: 6px 0;
@@ -160,7 +190,10 @@
       word-wrap: break-word;
       white-space: pre-wrap;
       position: relative;
+      cursor: pointer;
+      transition: filter 0.15s, box-shadow 0.3s;
     }
+    .msg:active { filter: brightness(1.08); }
     .msg.in {
       align-self: flex-start;
       background: var(--surface-2);
@@ -173,12 +206,46 @@
       border-bottom-right-radius: 4px;
     }
     .msg.pending { opacity: 0.8; }
+    .msg.flash {
+      box-shadow: 0 0 0 2px var(--read), 0 0 18px rgba(103, 232, 249, 0.35);
+    }
     .msg-sender {
       font-size: 11px;
       font-weight: 600;
       color: #79c0ff;
       margin-bottom: 4px;
     }
+
+    /* Цитата ответа внутри сообщения */
+    .reply-quote {
+      padding: 5px 8px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      border-left: 3px solid var(--read);
+      background: rgba(0, 0, 0, 0.22);
+      white-space: normal;
+      cursor: pointer;
+    }
+    .msg.in .reply-quote {
+      border-left-color: #79c0ff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .reply-quote-sender {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--read);
+      margin-bottom: 1px;
+    }
+    .msg.in .reply-quote-sender { color: #79c0ff; }
+    .reply-quote-text {
+      font-size: 12px;
+      opacity: 0.85;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 220px;
+    }
+
     .msg-img {
       display: block;
       max-width: 100%;
@@ -243,17 +310,66 @@
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       margin-top: 3px;
       font-size: 10px;
-      opacity: 0.72;
+      color: rgba(255, 255, 255, 0.72);
     }
+    .msg.in .msg-meta { color: var(--muted); }
+    .edited-tag {
+      font-style: italic;
+      opacity: 0.85;
+    }
+    .ticks {
+      font-size: 11px;
+      letter-spacing: -1.5px;
+      line-height: 1;
+    }
+    .ticks.read {
+      color: var(--read);
+      font-weight: 700;
+    }
+
     .empty-state {
       margin: auto;
       text-align: center;
       color: var(--muted);
       font-size: 13px;
       padding: 20px;
+    }
+
+    /* Плашка ответа / редактирования над полем ввода */
+    .context-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .context-bar.show { display: flex; }
+    .context-stripe {
+      width: 3px;
+      align-self: stretch;
+      border-radius: 3px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .context-bar.edit .context-stripe { background: var(--warn); }
+    .context-body { flex: 1; min-width: 0; }
+    .context-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #79c0ff;
+    }
+    .context-bar.edit .context-title { color: var(--warn); }
+    .context-text {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Превью фото перед отправкой */
@@ -284,6 +400,10 @@
       color: var(--text);
       font-size: 15px;
       cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     /* Панель ввода */
@@ -314,6 +434,7 @@
       align-items: center;
       justify-content: center;
     }
+    .attach-btn.hidden { display: none; }
     .attach-btn:active { opacity: 0.75; }
     .composer textarea {
       flex: 1;
@@ -351,6 +472,11 @@
       border: 1px solid var(--border);
       color: var(--text);
     }
+    .action-btn.save {
+      background: var(--ok);
+      color: #0d1117;
+      font-weight: 700;
+    }
 
     /* Панель записи голосового */
     .record-bar {
@@ -387,6 +513,75 @@
       color: var(--muted);
       font-size: 13px;
       cursor: pointer;
+    }
+
+    /* Нижняя шторка действий над сообщением */
+    .sheet-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 90;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-backdrop.show { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 12px 14px;
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: slideUp 0.16s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(36px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-preview {
+      padding: 8px 10px;
+      margin-bottom: 4px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sheet-btn {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sheet-btn:active { opacity: 0.78; }
+    .sheet-btn.danger { color: #ff7b72; }
+    .sheet-btn.danger-confirm {
+      background: var(--err);
+      color: #fff;
+      font-weight: 600;
+    }
+    .sheet-btn.cancel {
+      justify-content: center;
+      margin-top: 4px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
     }
 
     /* Просмотр фото на весь экран */
@@ -436,7 +631,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
-      z-index: 60;
+      z-index: 110;
       white-space: nowrap;
     }
     .toast.show { opacity: 1; }
@@ -486,7 +681,20 @@
         </div>
       </header>
 
-      <main id="messages" class="messages"></main>
+      <div class="messages-wrap">
+        <main id="messages" class="messages"></main>
+        <button id="scrollDownBtn" type="button" class="scroll-down-btn" aria-label="Вниз">↓</button>
+      </div>
+
+      <!-- Плашка ответа или редактирования -->
+      <div id="contextBar" class="context-bar">
+        <div class="context-stripe"></div>
+        <div class="context-body">
+          <div id="contextTitle" class="context-title"></div>
+          <div id="contextText" class="context-text"></div>
+        </div>
+        <button id="btnCancelContext" type="button" class="preview-cancel" title="Отмена">✕</button>
+      </div>
 
       <!-- Превью выбранного фото -->
       <div id="previewBar" class="preview-bar">
@@ -516,6 +724,18 @@
     </div>
   </div>
 
+  <!-- Шторка действий с сообщением -->
+  <div id="actionSheet" class="sheet-backdrop">
+    <div class="sheet">
+      <div id="sheetPreview" class="sheet-preview"></div>
+      <button id="actReply" type="button" class="sheet-btn">↩ Ответить</button>
+      <button id="actCopy" type="button" class="sheet-btn">📋 Копировать</button>
+      <button id="actEdit" type="button" class="sheet-btn">✏️ Редактировать</button>
+      <button id="actDelete" type="button" class="sheet-btn danger">🗑️ Удалить</button>
+      <button id="actCancel" type="button" class="sheet-btn cancel">Отмена</button>
+    </div>
+  </div>
+
   <!-- Полноэкранный просмотр фото -->
   <div id="lightbox" class="lightbox">
     <button id="lightboxClose" class="lightbox-close" aria-label="Закрыть">✕</button>
@@ -538,31 +758,63 @@
       const inputDb = $('inputDb');
       const inputSecret = $('inputSecret');
       const messagesEl = $('messages');
+      const scrollDownBtn = $('scrollDownBtn');
       const msgInput = $('msgInput');
       const statusDot = $('statusDot');
       const statusText = $('statusText');
       const toastEl = $('toast');
       const photoInput = $('photoInput');
+      const btnPhoto = $('btnPhoto');
       const previewBar = $('previewBar');
       const previewThumb = $('previewThumb');
       const previewInfo = $('previewInfo');
+      const contextBar = $('contextBar');
+      const contextTitle = $('contextTitle');
+      const contextText = $('contextText');
       const composerForm = $('composerForm');
       const btnAction = $('btnAction');
       const recordBar = $('recordBar');
       const recTimerEl = $('recTimer');
+      const actionSheet = $('actionSheet');
+      const sheetPreview = $('sheetPreview');
+      const actReply = $('actReply');
+      const actCopy = $('actCopy');
+      const actEdit = $('actEdit');
+      const actDelete = $('actDelete');
       const lightbox = $('lightbox');
       const lightboxImg = $('lightboxImg');
 
       let cfg = null;
       let cryptoState = null;
+      let myReadKey = '';
       let db = null;
       let messagesMap = new Map();
       let syncTimer = null;
       let syncing = false;
       let failCount = 0;
 
+      // Отметки о прочтении
+      let lastSentReadUpTo = 0;
+      let otherReadUpTo = 0;
+
+      // Очередь правок/удалений и журнал обработанных операций
+      let pendingOps = [];
+      let appliedOps = new Set();
+      let deletedIds = new Set();
+
+      // Активные режимы (ответ, редактирование, меню сообщения)
+      let replyTarget = null;   // { id, sender, text, type }
+      let editTarget = null;    // { id, type, prevText }
+      let sheetMsg = null;
+      let deleteArmed = false;
+
+      // Контроль прокрутки вниз
+      let stickToBottom = true;
+      let isRendering = false;
+      let isInitialSync = true;
+
       // Состояние выбранного фото
-      let stagedPhoto = null; // { dataUrl, sizeKb }
+      let stagedPhoto = null;
 
       // Состояние записи голосового
       let mediaRecorder = null;
@@ -573,7 +825,7 @@
       let recShouldSend = false;
 
       // Состояние воспроизведения голосового
-      let activeAudio = null; // { id, audio, btn, fill, timeEl, duration }
+      let activeAudio = null;
 
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -597,7 +849,127 @@
         return u;
       }
 
-      /* --- IndexedDB (хранение текстов, фото и голосовых в офлайне) --- */
+      function formatDur(sec) {
+        const s = Math.max(0, Math.round(sec || 0));
+        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+      }
+
+      function messageSnippet(m) {
+        if (m.type === 'image') return m.text ? `📷 ${m.text}` : '📷 Фото';
+        if (m.type === 'audio') return `🎤 Голосовое (${formatDur(m.duration || 0)})`;
+        return m.text || '';
+      }
+
+      /* --- Состояние прочтений и операций (localStorage) --- */
+      function roomKey(kind) {
+        return `darkchat_${kind}_${cryptoState.roomId}`;
+      }
+
+      function readStorageKey(kind) {
+        return `darkchat_${kind}_${cryptoState.roomId}_${myReadKey}`;
+      }
+
+      function loadRoomMeta() {
+        lastSentReadUpTo = Number(localStorage.getItem(readStorageKey('rsent')) || '0') || 0;
+        otherReadUpTo = Number(localStorage.getItem(readStorageKey('rother')) || '0') || 0;
+        try { pendingOps = JSON.parse(localStorage.getItem(roomKey('pops')) || '[]') || []; } catch { pendingOps = []; }
+        try { appliedOps = new Set(JSON.parse(localStorage.getItem(roomKey('aops')) || '[]') || []); } catch { appliedOps = new Set(); }
+        try { deletedIds = new Set(JSON.parse(localStorage.getItem(roomKey('dels')) || '[]') || []); } catch { deletedIds = new Set(); }
+      }
+
+      function saveSentRead(ts) {
+        lastSentReadUpTo = ts;
+        try { localStorage.setItem(readStorageKey('rsent'), String(ts)); } catch {}
+      }
+
+      function saveOtherRead(ts) {
+        otherReadUpTo = ts;
+        try { localStorage.setItem(readStorageKey('rother'), String(ts)); } catch {}
+      }
+
+      function savePendingOps() {
+        try { localStorage.setItem(roomKey('pops'), JSON.stringify(pendingOps)); } catch {}
+      }
+
+      function saveAppliedOps() {
+        try { localStorage.setItem(roomKey('aops'), JSON.stringify(Array.from(appliedOps).slice(-600))); } catch {}
+      }
+
+      function saveDeletedIds() {
+        try { localStorage.setItem(roomKey('dels'), JSON.stringify(Array.from(deletedIds).slice(-600))); } catch {}
+      }
+
+      function getMaxIncomingAt() {
+        let max = 0;
+        messagesMap.forEach((m) => {
+          if (m.sender !== cfg.name && m.createdAt > max) max = m.createdAt;
+        });
+        return max;
+      }
+
+      function getMaxMySentAt() {
+        let max = 0;
+        messagesMap.forEach((m) => {
+          if (m.sender === cfg.name && m.status === 'sent' && m.createdAt > max) max = m.createdAt;
+        });
+        return max;
+      }
+
+      /* --- Прокрутка к последним сообщениям --- */
+      function distanceFromBottom() {
+        return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
+      }
+
+      function updateScrollDownBtn() {
+        const show = !stickToBottom && distanceFromBottom() > 180;
+        scrollDownBtn.classList.toggle('show', show);
+      }
+
+      function scrollToBottom() {
+        isRendering = true;
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        requestAnimationFrame(() => {
+          if (stickToBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+          isRendering = false;
+          updateScrollDownBtn();
+        });
+      }
+
+      function jumpToMessage(msgId) {
+        const el = messagesEl.querySelector(`[data-msg-id="${CSS.escape(msgId)}"]`);
+        if (!el) {
+          showToast('Исходное сообщение не найдено или удалено');
+          return;
+        }
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.remove('flash');
+        void el.offsetWidth;
+        el.classList.add('flash');
+        setTimeout(() => el.classList.remove('flash'), 1400);
+      }
+
+      messagesEl.addEventListener('scroll', () => {
+        if (isRendering) return;
+        stickToBottom = distanceFromBottom() < 100;
+        updateScrollDownBtn();
+        if (stickToBottom && cfg && !document.hidden && getMaxIncomingAt() > lastSentReadUpTo) {
+          syncNow();
+        }
+      }, { passive: true });
+
+      scrollDownBtn.addEventListener('click', () => {
+        stickToBottom = true;
+        scrollToBottom();
+        if (cfg && !document.hidden && getMaxIncomingAt() > lastSentReadUpTo) {
+          syncNow();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (stickToBottom) scrollToBottom();
+      });
+
+      /* --- IndexedDB --- */
       function openLocalDB() {
         return new Promise((resolve) => {
           if (!window.indexedDB) return resolve(null);
@@ -626,6 +998,18 @@
         });
       }
 
+      function idbDeleteMessage(roomId, msgId) {
+        if (!db) return Promise.resolve();
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('messages', 'readwrite');
+            tx.objectStore('messages').delete(roomId + '_' + msgId);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch { resolve(); }
+        });
+      }
+
       function idbLoadRoom(roomId) {
         if (!db) return Promise.resolve([]);
         return new Promise((resolve) => {
@@ -642,15 +1026,16 @@
       async function loadLocalMessages() {
         messagesMap.clear();
         const saved = await idbLoadRoom(cryptoState.roomId);
-        saved.forEach((m) => messagesMap.set(m.id, m));
+        saved.forEach((m) => {
+          if (!deletedIds.has(m.id)) messagesMap.set(m.id, m);
+        });
 
-        // Переносим старые текстовые сообщения из v1 (localStorage), если они были
         try {
           const legacyRaw = localStorage.getItem(LEGACY_MSGS + cryptoState.roomId);
           if (legacyRaw) {
             const arr = JSON.parse(legacyRaw);
             for (const m of arr) {
-              if (!messagesMap.has(m.id)) {
+              if (!deletedIds.has(m.id) && !messagesMap.has(m.id)) {
                 messagesMap.set(m.id, m);
                 await idbPutMessage(cryptoState.roomId, m);
               }
@@ -700,6 +1085,16 @@
         return { roomId, aesKey };
       }
 
+      async function computeReadKey(name) {
+        const enc = new TextEncoder();
+        const buf = await crypto.subtle.digest('SHA-256', enc.encode('darkchat-user:' + name.trim().toLowerCase()));
+        const hex = Array.from(new Uint8Array(buf))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('')
+          .slice(0, 12);
+        return '_read_' + hex;
+      }
+
       async function encryptObj(aesKey, obj) {
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const plain = new TextEncoder().encode(JSON.stringify(obj));
@@ -738,7 +1133,6 @@
             if (!dataUrl.startsWith('data:image/webp')) {
               dataUrl = canvas.toDataURL('image/jpeg', 0.72);
             }
-            // Если всё ещё больше ~160 КБ, ужимаем сильнее
             if (dataUrl.length > 220000) {
               dataUrl = canvas.toDataURL('image/jpeg', 0.55);
             }
@@ -762,9 +1156,236 @@
         });
       }
 
+      /* --- Копирование текста --- */
+      async function copyText(str) {
+        try {
+          await navigator.clipboard.writeText(str);
+          showToast('Скопировано');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = str;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('Скопировано');
+          } catch {
+            showToast('Не удалось скопировать');
+          }
+          document.body.removeChild(ta);
+        }
+      }
+
+      /* --- Режимы Ответа и Редактирования --- */
+      function clearContextMode() {
+        const wasEdit = !!editTarget;
+        replyTarget = null;
+        editTarget = null;
+        contextBar.classList.remove('show', 'edit');
+        btnPhoto.classList.remove('hidden');
+        if (wasEdit) {
+          msgInput.value = '';
+          msgInput.style.height = 'auto';
+        }
+        updateActionButton();
+      }
+
+      function startReply(m) {
+        clearContextMode();
+        replyTarget = {
+          id: m.id,
+          sender: m.sender,
+          type: m.type || 'text',
+          text: messageSnippet(m).slice(0, 140)
+        };
+        contextBar.classList.remove('edit');
+        contextBar.classList.add('show');
+        contextTitle.textContent = `Ответ для ${m.sender}`;
+        contextText.textContent = replyTarget.text;
+        msgInput.focus();
+      }
+
+      function startEdit(m) {
+        clearStagedPhoto();
+        replyTarget = null;
+        editTarget = {
+          id: m.id,
+          type: m.type || 'text',
+          prevText: m.text || ''
+        };
+        contextBar.classList.add('show', 'edit');
+        contextTitle.textContent = m.type === 'image' ? 'Редактирование подписи' : 'Редактирование сообщения';
+        contextText.textContent = m.text || 'Без подписи';
+        btnPhoto.classList.add('hidden');
+        msgInput.value = m.text || '';
+        msgInput.style.height = 'auto';
+        msgInput.style.height = Math.min(msgInput.scrollHeight, 110) + 'px';
+        updateActionButton();
+        msgInput.focus();
+        msgInput.setSelectionRange(msgInput.value.length, msgInput.value.length);
+      }
+
+      $('btnCancelContext').addEventListener('click', clearContextMode);
+
+      /* --- Шторка действий над сообщением --- */
+      function closeActionSheet() {
+        actionSheet.classList.remove('show');
+        sheetMsg = null;
+        deleteArmed = false;
+        actDelete.textContent = '🗑️ Удалить';
+        actDelete.classList.remove('danger-confirm');
+        actDelete.classList.add('danger');
+      }
+
+      function openActionSheet(m) {
+        sheetMsg = m;
+        deleteArmed = false;
+        actDelete.textContent = '🗑️ Удалить';
+        actDelete.classList.remove('danger-confirm');
+        actDelete.classList.add('danger');
+
+        const snippet = messageSnippet(m);
+        sheetPreview.textContent = `${m.sender}: ${snippet}`;
+
+        const hasText = !!(m.text && m.text.trim());
+        const canEdit = m.sender === cfg.name && m.type !== 'audio';
+
+        actCopy.style.display = hasText ? 'flex' : 'none';
+        actEdit.style.display = canEdit ? 'flex' : 'none';
+        actionSheet.classList.add('show');
+      }
+
+      actReply.addEventListener('click', () => {
+        if (!sheetMsg) return;
+        const m = sheetMsg;
+        closeActionSheet();
+        startReply(m);
+      });
+
+      actCopy.addEventListener('click', () => {
+        if (!sheetMsg || !sheetMsg.text) return;
+        const text = sheetMsg.text;
+        closeActionSheet();
+        copyText(text);
+      });
+
+      actEdit.addEventListener('click', () => {
+        if (!sheetMsg) return;
+        const m = sheetMsg;
+        closeActionSheet();
+        startEdit(m);
+      });
+
+      actDelete.addEventListener('click', async () => {
+        if (!sheetMsg) return;
+        if (!deleteArmed) {
+          deleteArmed = true;
+          actDelete.textContent = '⚠️ Точно удалить у обоих?';
+          actDelete.classList.remove('danger');
+          actDelete.classList.add('danger-confirm');
+          return;
+        }
+        const m = sheetMsg;
+        closeActionSheet();
+        await deleteMessageLocalAndRemote(m);
+      });
+
+      $('actCancel').addEventListener('click', closeActionSheet);
+      actionSheet.addEventListener('click', (e) => {
+        if (e.target === actionSheet) closeActionSheet();
+      });
+
+      /* --- Логика сохранения правки и удаления --- */
+      async function saveEdit() {
+        if (!editTarget || !cfg) return;
+        const m = messagesMap.get(editTarget.id);
+        const newText = msgInput.value.trim();
+
+        if (!m) {
+          clearContextMode();
+          return;
+        }
+        if (m.type !== 'image' && !newText) {
+          showToast('Текст сообщения не может быть пустым');
+          return;
+        }
+        if (newText === (m.text || '')) {
+          clearContextMode();
+          return;
+        }
+
+        const editedAt = Date.now();
+        m.text = newText;
+        m.editedAt = editedAt;
+        await idbPutMessage(cryptoState.roomId, m);
+
+        if (m.status === 'sent') {
+          const existingOp = pendingOps.find((o) => o.op === 'edit' && o.targetId === m.id);
+          if (existingOp) {
+            existingOp.text = newText;
+            existingOp.editedAt = editedAt;
+          } else {
+            pendingOps.push({
+              op: 'edit',
+              opKey: String(Date.now()).padStart(15, '0') + '_' + Math.random().toString(36).slice(2, 7),
+              targetId: m.id,
+              text: newText,
+              editedAt
+            });
+          }
+          savePendingOps();
+        }
+
+        clearContextMode();
+        renderMessages(false);
+        showToast('Изменено');
+
+        if (!navigator.onLine) {
+          setStatus('err', 'Офлайн');
+        } else {
+          syncNow();
+        }
+      }
+
+      async function deleteMessageLocalAndRemote(m) {
+        if (activeAudio && activeAudio.id === m.id) stopActiveAudio();
+        if (replyTarget && replyTarget.id === m.id) clearContextMode();
+        if (editTarget && editTarget.id === m.id) clearContextMode();
+
+        messagesMap.delete(m.id);
+        deletedIds.add(m.id);
+        saveDeletedIds();
+        await idbDeleteMessage(cryptoState.roomId, m.id);
+
+        // Убираем неотправленные правки по этому сообщению
+        pendingOps = pendingOps.filter((o) => o.targetId !== m.id);
+
+        if (m.status === 'sent' || m.serverKey) {
+          pendingOps.push({
+            op: 'delete',
+            opKey: String(Date.now()).padStart(15, '0') + '_' + Math.random().toString(36).slice(2, 7),
+            targetId: m.id,
+            targetServerKey: m.serverKey || '',
+            deletedAt: Date.now()
+          });
+        }
+        savePendingOps();
+
+        renderMessages(false);
+        showToast('Сообщение удалено');
+
+        if (!navigator.onLine) {
+          setStatus('err', 'Офлайн');
+        } else {
+          syncNow();
+        }
+      }
+
       /* --- Интерфейс и рендер --- */
       function pendingCount() {
-        let n = 0;
+        let n = pendingOps.length;
         messagesMap.forEach((m) => { if (m.status === 'pending') n++; });
         return n;
       }
@@ -776,6 +1397,12 @@
       }
 
       function updateActionButton() {
+        if (editTarget) {
+          btnAction.textContent = '✓';
+          btnAction.className = 'action-btn save';
+          btnAction.setAttribute('aria-label', 'Сохранить');
+          return;
+        }
         const hasContent = msgInput.value.trim().length > 0 || !!stagedPhoto;
         if (hasContent) {
           btnAction.textContent = '➤';
@@ -790,11 +1417,6 @@
 
       function formatTime(ts) {
         return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-      }
-
-      function formatDur(sec) {
-        const s = Math.max(0, Math.round(sec || 0));
-        return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
       }
 
       function formatDay(ts) {
@@ -859,15 +1481,20 @@
       }
 
       function renderMessages(forceScroll = false) {
-        const nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 120;
+        const shouldStick = forceScroll || stickToBottom;
+        const prevScrollTop = messagesEl.scrollTop;
         const list = Array.from(messagesMap.values()).sort((a, b) => a.createdAt - b.createdAt);
 
+        isRendering = true;
         messagesEl.innerHTML = '';
+
         if (list.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'empty-state';
           empty.textContent = 'Сообщений пока нет. Пиши текст, отправляй фото или голосовые — даже без интернета всё сохранится и улетит при первом сигнале.';
           messagesEl.appendChild(empty);
+          isRendering = false;
+          updateScrollDownBtn();
           return;
         }
 
@@ -887,6 +1514,16 @@
           const isMine = m.sender === cfg.name;
           const bubble = document.createElement('div');
           bubble.className = `msg ${isMine ? 'out' : 'in'}${m.status === 'pending' ? ' pending' : ''}`;
+          bubble.dataset.msgId = m.id;
+
+          bubble.addEventListener('click', () => {
+            if (window.getSelection && window.getSelection().toString()) return;
+            openActionSheet(m);
+          });
+          bubble.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            openActionSheet(m);
+          });
 
           if (!isMine) {
             const senderEl = document.createElement('div');
@@ -895,16 +1532,41 @@
             bubble.appendChild(senderEl);
           }
 
+          if (m.replyTo && m.replyTo.id) {
+            const orig = messagesMap.get(m.replyTo.id);
+            const quoteEl = document.createElement('div');
+            quoteEl.className = 'reply-quote';
+
+            const qSender = document.createElement('div');
+            qSender.className = 'reply-quote-sender';
+            qSender.textContent = m.replyTo.sender || '';
+            quoteEl.appendChild(qSender);
+
+            const qText = document.createElement('div');
+            qText.className = 'reply-quote-text';
+            qText.textContent = orig ? messageSnippet(orig) : (m.replyTo.text || 'Сообщение');
+            quoteEl.appendChild(qText);
+
+            quoteEl.addEventListener('click', (e) => {
+              e.stopPropagation();
+              jumpToMessage(m.replyTo.id);
+            });
+            bubble.appendChild(quoteEl);
+          }
+
           if (m.type === 'image' && m.media) {
             const img = document.createElement('img');
             img.className = 'msg-img';
-            img.src = m.media;
             img.alt = 'Фото';
-            img.loading = 'lazy';
-            img.addEventListener('click', () => {
+            img.addEventListener('load', () => {
+              if (stickToBottom) scrollToBottom();
+            });
+            img.addEventListener('click', (e) => {
+              e.stopPropagation();
               lightboxImg.src = m.media;
               lightbox.classList.add('show');
             });
+            img.src = m.media;
             bubble.appendChild(img);
             if (m.text) {
               const cap = document.createElement('div');
@@ -944,8 +1606,12 @@
               fill.style.width = Math.min(100, (activeAudio.audio.currentTime / dur) * 100) + '%';
             }
 
-            playBtn.addEventListener('click', () => toggleVoice(m, playBtn, fill, timeEl));
+            playBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleVoice(m, playBtn, fill, timeEl);
+            });
             bar.addEventListener('click', (e) => {
+              e.stopPropagation();
               if (activeAudio && activeAudio.id === m.id && activeAudio.audio.duration && isFinite(activeAudio.audio.duration)) {
                 const rect = bar.getBoundingClientRect();
                 const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -968,20 +1634,56 @@
 
           const metaEl = document.createElement('div');
           metaEl.className = 'msg-meta';
-          const statusIcon = isMine ? (m.status === 'pending' ? ' ⏳' : ' ✓') : '';
-          metaEl.textContent = formatTime(m.createdAt) + statusIcon;
-          bubble.appendChild(metaEl);
 
+          if (m.editedAt) {
+            const edSpan = document.createElement('span');
+            edSpan.className = 'edited-tag';
+            edSpan.textContent = 'ред.';
+            metaEl.appendChild(edSpan);
+          }
+
+          const timeSpan = document.createElement('span');
+          timeSpan.textContent = formatTime(m.createdAt);
+          metaEl.appendChild(timeSpan);
+
+          if (isMine) {
+            const tickSpan = document.createElement('span');
+            if (m.status === 'pending') {
+              tickSpan.className = 'ticks';
+              tickSpan.textContent = '⏳';
+              tickSpan.title = 'Ждёт сеть';
+            } else if (m.createdAt <= otherReadUpTo) {
+              tickSpan.className = 'ticks read';
+              tickSpan.textContent = '✓✓';
+              tickSpan.title = 'Прочитано';
+            } else {
+              tickSpan.className = 'ticks';
+              tickSpan.textContent = '✓';
+              tickSpan.title = 'Отправлено';
+            }
+            metaEl.appendChild(tickSpan);
+          }
+
+          bubble.appendChild(metaEl);
           frag.appendChild(bubble);
         }
 
         messagesEl.appendChild(frag);
-        if (forceScroll || nearBottom) {
-          messagesEl.scrollTop = messagesEl.scrollHeight;
+
+        if (shouldStick) {
+          stickToBottom = true;
+          scrollToBottom();
+        } else {
+          messagesEl.scrollTop = prevScrollTop;
+          requestAnimationFrame(() => {
+            messagesEl.scrollTop = prevScrollTop;
+            isRendering = false;
+            updateScrollDownBtn();
+          });
         }
       }
 
-      /* --- Умная синхронизация (скачиваем только новые ключи) --- */
+      /* --- Умная синхронизация + правки/удаления + прочтения --- */
       async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -990,6 +1692,20 @@
         } finally {
           clearTimeout(timer);
         }
+      }
+
+      function serializeMessage(m) {
+        return {
+          id: m.id,
+          sender: m.sender,
+          type: m.type || 'text',
+          text: m.text || '',
+          media: m.media || '',
+          duration: m.duration || 0,
+          replyTo: m.replyTo || null,
+          editedAt: m.editedAt || 0,
+          createdAt: m.createdAt
+        };
       }
 
       async function syncNow() {
@@ -1002,14 +1718,15 @@
 
         syncing = true;
         try {
-          // 1. Отправляем все сообщения из офлайн-очереди
+          let changed = false;
+
+          // 1. Отправляем сообщения из офлайн-очереди
           const pending = Array.from(messagesMap.values())
             .filter((m) => m.status === 'pending')
             .sort((a, b) => a.createdAt - b.createdAt);
 
-          let changed = false;
-
           for (const m of pending) {
+            if (deletedIds.has(m.id)) continue;
             if (!m.serverKey) {
               m.serverKey = String(Date.now()).padStart(15, '0') + '_' + m.id;
               await idbPutMessage(cryptoState.roomId, m);
@@ -1018,16 +1735,7 @@
             if (m.type === 'image') setStatus('warn', 'Отправка фото...');
             else if (m.type === 'audio') setStatus('warn', 'Отправка голосового...');
 
-            const payload = await encryptObj(cryptoState.aesKey, {
-              id: m.id,
-              sender: m.sender,
-              type: m.type || 'text',
-              text: m.text || '',
-              media: m.media || '',
-              duration: m.duration || 0,
-              createdAt: m.createdAt
-            });
-
+            const payload = await encryptObj(cryptoState.aesKey, serializeMessage(m));
             const putUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(m.serverKey)}.json`;
             const timeout = m.media ? 25000 : 9000;
             const res = await fetchWithTimeout(putUrl, {
@@ -1037,26 +1745,94 @@
             }, timeout);
 
             if (!res.ok) throw new Error('HTTP ' + res.status);
-            m.status = 'sent';
-            await idbPutMessage(cryptoState.roomId, m);
-            changed = true;
+            if (!deletedIds.has(m.id)) {
+              m.status = 'sent';
+              await idbPutMessage(cryptoState.roomId, m);
+              changed = true;
+            }
           }
 
-          // 2. Запрашиваем ТОЛЬКО список ключей (микро-пакет, без скачивания старых фото/аудио)
+          // 2. Отправляем очередь редактирований и удалений
+          while (pendingOps.length > 0) {
+            const op = pendingOps[0];
+            const opFullKey = '_op_' + op.opKey;
+
+            if (op.op === 'edit') {
+              const target = messagesMap.get(op.targetId);
+              if (target && target.serverKey) {
+                const updatedPayload = await encryptObj(cryptoState.aesKey, serializeMessage(target));
+                const updUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(target.serverKey)}.json`;
+                const updRes = await fetchWithTimeout(updUrl, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(updatedPayload)
+                }, target.media ? 20000 : 9000);
+                if (!updRes.ok) throw new Error('HTTP ' + updRes.status);
+              }
+              const opPayload = await encryptObj(cryptoState.aesKey, {
+                type: 'op',
+                op: 'edit',
+                targetId: op.targetId,
+                text: op.text,
+                editedAt: op.editedAt,
+                sender: cfg.name
+              });
+              const opUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(opFullKey)}.json`;
+              const opRes = await fetchWithTimeout(opUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(opPayload)
+              }, 9000);
+              if (!opRes.ok) throw new Error('HTTP ' + opRes.status);
+            } else if (op.op === 'delete') {
+              if (op.targetServerKey) {
+                const delUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(op.targetServerKey)}.json`;
+                await fetchWithTimeout(delUrl, { method: 'DELETE' }, 9000).catch(() => {});
+              }
+              const opPayload = await encryptObj(cryptoState.aesKey, {
+                type: 'op',
+                op: 'delete',
+                targetId: op.targetId,
+                deletedAt: op.deletedAt,
+                sender: cfg.name
+              });
+              const opUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(opFullKey)}.json`;
+              const opRes = await fetchWithTimeout(opUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(opPayload)
+              }, 9000);
+              if (!opRes.ok) throw new Error('HTTP ' + opRes.status);
+            }
+
+            appliedOps.add(opFullKey);
+            saveAppliedOps();
+            pendingOps.shift();
+            savePendingOps();
+          }
+
+          // 3. Получаем только список ключей (микро-пакет)
           const keysUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages.json?shallow=true`;
           const keysRes = await fetchWithTimeout(keysUrl, {}, 9000);
           if (!keysRes.ok) throw new Error('HTTP ' + keysRes.status);
           const keysObj = await keysRes.json();
 
+          let otherReadKeys = [];
+
           if (keysObj && typeof keysObj === 'object') {
+            const allKeys = Object.keys(keysObj);
+            otherReadKeys = allKeys.filter((k) => k.startsWith('_read_') && k !== myReadKey);
+            const newOpKeys = allKeys.filter((k) => k.startsWith('_op_') && !appliedOps.has(k)).sort();
+
             const knownKeys = new Set();
             messagesMap.forEach((m) => { if (m.serverKey) knownKeys.add(m.serverKey); });
 
-            const missingKeys = Object.keys(keysObj)
-              .filter((k) => !knownKeys.has(k))
+            const missingKeys = allKeys
+              .filter((k) => !k.startsWith('_read_') && !k.startsWith('_op_') && !knownKeys.has(k))
               .sort()
               .slice(-50);
 
+            // 3а. Скачиваем новые сообщения
             for (const key of missingKeys) {
               const itemUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(key)}.json`;
               const itemRes = await fetchWithTimeout(itemUrl, {}, 20000);
@@ -1065,7 +1841,7 @@
               if (!payload || !payload.iv || !payload.ct) continue;
               try {
                 const decoded = await decryptObj(cryptoState.aesKey, payload);
-                if (!decoded || !decoded.id) continue;
+                if (!decoded || !decoded.id || deletedIds.has(decoded.id)) continue;
                 const existing = messagesMap.get(decoded.id);
                 if (!existing || existing.status !== 'sent') {
                   const item = {
@@ -1075,6 +1851,8 @@
                     text: decoded.text || '',
                     media: decoded.media || '',
                     duration: decoded.duration || 0,
+                    replyTo: decoded.replyTo || null,
+                    editedAt: decoded.editedAt || 0,
                     createdAt: decoded.createdAt,
                     serverKey: key,
                     status: 'sent'
@@ -1085,10 +1863,95 @@
                 }
               } catch {}
             }
+
+            // 3б. Применяем новые операции (редактирование и удаление от собеседника)
+            for (const opKey of newOpKeys) {
+              const opUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(opKey)}.json`;
+              const opRes = await fetchWithTimeout(opUrl, {}, 9000);
+              if (!opRes.ok) continue;
+              const payload = await opRes.json();
+              if (!payload || !payload.iv || !payload.ct) {
+                appliedOps.add(opKey);
+                saveAppliedOps();
+                continue;
+              }
+              try {
+                const decoded = await decryptObj(cryptoState.aesKey, payload);
+                if (decoded && decoded.type === 'op') {
+                  if (decoded.op === 'edit') {
+                    const target = messagesMap.get(decoded.targetId);
+                    if (target && decoded.sender === target.sender && (decoded.editedAt || 0) >= (target.editedAt || 0)) {
+                      target.text = decoded.text;
+                      target.editedAt = decoded.editedAt || Date.now();
+                      await idbPutMessage(cryptoState.roomId, target);
+                      changed = true;
+                    }
+                  } else if (decoded.op === 'delete') {
+                    deletedIds.add(decoded.targetId);
+                    saveDeletedIds();
+                    if (messagesMap.has(decoded.targetId)) {
+                      if (activeAudio && activeAudio.id === decoded.targetId) stopActiveAudio();
+                      if (replyTarget && replyTarget.id === decoded.targetId) clearContextMode();
+                      if (editTarget && editTarget.id === decoded.targetId) clearContextMode();
+                      messagesMap.delete(decoded.targetId);
+                      await idbDeleteMessage(cryptoState.roomId, decoded.targetId);
+                      changed = true;
+                    }
+                  }
+                }
+              } catch {}
+              appliedOps.add(opKey);
+              saveAppliedOps();
+            }
+          }
+
+          // 4. Отправляем нашу отметку о прочтении
+          const maxIncoming = getMaxIncomingAt();
+          if (!document.hidden && (stickToBottom || distanceFromBottom() < 150) && maxIncoming > lastSentReadUpTo) {
+            try {
+              const readPayload = await encryptObj(cryptoState.aesKey, {
+                type: 'read',
+                reader: cfg.name,
+                readUpTo: maxIncoming,
+                updatedAt: Date.now()
+              });
+              const readPutUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(myReadKey)}.json`;
+              const readRes = await fetchWithTimeout(readPutUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(readPayload)
+              }, 8000);
+              if (readRes.ok) saveSentRead(maxIncoming);
+            } catch {}
+          }
+
+          // 5. Проверяем отметку о прочтении от собеседника
+          const maxMySent = getMaxMySentAt();
+          if (otherReadKeys.length > 0 && maxMySent > otherReadUpTo) {
+            for (const rk of otherReadKeys) {
+              try {
+                const rkUrl = `${cfg.dbUrl}/rooms/${cryptoState.roomId}/messages/${encodeURIComponent(rk)}.json`;
+                const rkRes = await fetchWithTimeout(rkUrl, {}, 8000);
+                if (!rkRes.ok) continue;
+                const rkPayload = await rkRes.json();
+                if (!rkPayload || !rkPayload.iv || !rkPayload.ct) continue;
+                const decoded = await decryptObj(cryptoState.aesKey, rkPayload);
+                if (decoded && decoded.type === 'read' && decoded.reader !== cfg.name && decoded.readUpTo > otherReadUpTo) {
+                  saveOtherRead(decoded.readUpTo);
+                  changed = true;
+                }
+              } catch {}
+            }
           }
 
           failCount = 0;
-          if (changed) renderMessages(false);
+          if (changed) {
+            renderMessages(isInitialSync);
+          } else if (isInitialSync && stickToBottom) {
+            scrollToBottom();
+          }
+          isInitialSync = false;
+
           setStatus('ok', 'На связи');
           scheduleNext(document.hidden ? 15000 : 3500);
         } catch {
@@ -1116,11 +1979,15 @@
           text: partial.text || '',
           media: partial.media || '',
           duration: partial.duration || 0,
+          replyTo: replyTarget ? { ...replyTarget } : null,
+          editedAt: 0,
           createdAt: Date.now(),
           status: 'pending'
         };
+        if (replyTarget) clearContextMode();
         messagesMap.set(id, msg);
         await idbPutMessage(cryptoState.roomId, msg);
+        stickToBottom = true;
         renderMessages(true);
 
         if (!navigator.onLine) {
@@ -1134,13 +2001,20 @@
       async function openChat(config) {
         cfg = config;
         cryptoState = await deriveCrypto(cfg.secret);
+        myReadKey = await computeReadKey(cfg.name);
+        loadRoomMeta();
         localStorage.setItem(STORAGE_CFG, JSON.stringify(cfg));
         if (!db) db = await openLocalDB();
         await loadLocalMessages();
+        stickToBottom = true;
+        isInitialSync = true;
+        clearContextMode();
+        clearStagedPhoto();
         setupView.style.display = 'none';
         chatView.style.display = 'flex';
         updateActionButton();
         renderMessages(true);
+        setTimeout(() => { if (stickToBottom) scrollToBottom(); }, 150);
         syncNow();
       }
 
@@ -1152,7 +2026,7 @@
         updateActionButton();
       }
 
-      $('btnPhoto').addEventListener('click', () => photoInput.click());
+      btnPhoto.addEventListener('click', () => photoInput.click());
       $('btnCancelPhoto').addEventListener('click', clearStagedPhoto);
 
       photoInput.addEventListener('change', async () => {
@@ -1263,9 +2137,11 @@
         if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
       });
 
-      /* --- Отправка текста / фото или старт записи --- */
+      /* --- Отправка текста / фото, сохранение правки или старт записи --- */
       async function sendCurrent() {
         if (!cfg) return;
+        if (editTarget) return saveEdit();
+
         const text = msgInput.value.trim();
 
         if (stagedPhoto) {
@@ -1286,6 +2162,7 @@
       }
 
       btnAction.addEventListener('click', () => {
+        if (editTarget) return saveEdit();
         const hasContent = msgInput.value.trim().length > 0 || !!stagedPhoto;
         if (hasContent) sendCurrent();
         else startVoiceRecord();
@@ -1306,6 +2183,8 @@
         if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 768) {
           e.preventDefault();
           sendCurrent();
+        } else if (e.key === 'Escape' && (editTarget || replyTarget)) {
+          clearContextMode();
         }
       });
 
@@ -1346,6 +2225,9 @@
       $('btnSettings').addEventListener('click', () => {
         clearTimeout(syncTimer);
         stopActiveAudio();
+        closeActionSheet();
+        clearContextMode();
+        clearStagedPhoto();
         if (cfg) {
           inputName.value = cfg.name;
           inputDb.value = cfg.dbUrl;
@@ -1360,6 +2242,12 @@
         if (e.target === lightbox) lightbox.classList.remove('show');
       });
 
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (lightbox.classList.contains('show')) lightbox.classList.remove('show');
+        else if (actionSheet.classList.contains('show')) closeActionSheet();
+      });
+
       window.addEventListener('online', () => {
         showToast('Сеть появилась — синхронизирую');
         syncNow();
@@ -1370,23 +2258,32 @@
       });
 
       (async function init() {
+        let saved = null;
+        try {
+          saved = JSON.parse(localStorage.getItem(STORAGE_CFG) || 'null');
+        } catch {}
+
         const hash = location.hash.slice(1);
         if (hash.includes('db=') && hash.includes('key=')) {
           const params = new URLSearchParams(hash);
-          const dbParam = params.get('db');
-          const keyParam = params.get('key');
+          const dbParam = normalizeDbUrl(params.get('db') || '');
+          const keyParam = (params.get('key') || '').trim();
+          history.replaceState(null, '', location.pathname);
+
+          if (saved && saved.name && saved.dbUrl === dbParam && saved.secret === keyParam) {
+            await openChat(saved);
+            return;
+          }
+
           if (dbParam) inputDb.value = dbParam;
           if (keyParam) inputSecret.value = keyParam;
-          history.replaceState(null, '', location.pathname);
           showToast('Настройки комнаты подставлены — введи имя');
           return;
         }
-        try {
-          const saved = JSON.parse(localStorage.getItem(STORAGE_CFG) || 'null');
-          if (saved && saved.name && saved.dbUrl && saved.secret) {
-            await openChat(saved);
-          }
-        } catch {}
+
+        if (saved && saved.name && saved.dbUrl && saved.secret) {
+          await openChat(saved);
+        }
       })();
     })();
   </script>
